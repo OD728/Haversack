@@ -394,6 +394,27 @@ footer.shards = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 footer.shards:SetPoint("RIGHT", footer.money, "LEFT", -14, 0)
 local IS_WARLOCK = select(2, UnitClass("player")) == "WARLOCK"
 
+-- Currencies ticked "Show on Backpack" in the Currency tab, left of the shards and gold
+footer.currency = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+local MAX_TRACKED = MAX_WATCHED_TOKENS or 10
+
+local function TrackedCurrencyText()
+    local parts = {}
+    for i = 1, MAX_TRACKED do
+        local quantity, icon
+        if C_CurrencyInfo and C_CurrencyInfo.GetBackpackCurrencyInfo then
+            local info = C_CurrencyInfo.GetBackpackCurrencyInfo(i)
+            if info then quantity, icon = info.quantity, info.iconFileID end
+        elseif GetBackpackCurrencyInfo then
+            local _, count, tex = GetBackpackCurrencyInfo(i)
+            quantity, icon = count, tex
+        end
+        if not icon then break end
+        parts[#parts + 1] = string.format("%s |T%s:12:12:0:0:64:64:5:59:5:59|t", BreakUpLargeNumbers and BreakUpLargeNumbers(quantity or 0) or (quantity or 0), icon)
+    end
+    return table.concat(parts, "   ")
+end
+
 local function UpdateMoney()
     footer.money:SetText(CoinString(GetMoney()))
     if IS_WARLOCK then
@@ -404,6 +425,9 @@ local function UpdateMoney()
     else
         footer.shards:Hide()
     end
+    footer.currency:ClearAllPoints()
+    footer.currency:SetPoint("RIGHT", IS_WARLOCK and footer.shards or footer.money, "LEFT", -14, 0)
+    footer.currency:SetText(TrackedCurrencyText())
 end
 
 ---------------------------------------------------------------------------
@@ -1062,6 +1086,7 @@ end
 driver:RegisterEvent("PLAYER_LOGIN")
 driver:RegisterEvent("BAG_UPDATE_DELAYED")
 driver:RegisterEvent("PLAYER_MONEY")
+driver:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
 driver:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 driver:RegisterEvent("QUEST_ACCEPTED")
 driver:RegisterEvent("QUEST_REMOVED")
@@ -1088,7 +1113,7 @@ driver:SetScript("OnEvent", function(_, event, arg1)
     elseif event == "SKILL_LINES_CHANGED" or event == "SPELLS_CHANGED" then
         RefreshProfessions()
         QueueLayout()
-    elseif event == "PLAYER_MONEY" then
+    elseif event == "PLAYER_MONEY" or event == "CURRENCY_DISPLAY_UPDATE" then
         UpdateMoney()
     elseif event == "UPDATE_BINDINGS" then
         RedirectBackpackKey()
@@ -1101,6 +1126,12 @@ driver:SetScript("OnEvent", function(_, event, arg1)
         QueueLayout()
     end
 end)
+
+-- Ticking or unticking "Show on Backpack" fires no event of its own
+if EventRegistry and EventRegistry.RegisterCallback then
+    EventRegistry:RegisterCallback("TokenFrame.OnTokenWatchChanged", function() UpdateMoney() end, f)
+end
+if ManageBackpackTokenFrame then hooksecurefunc("ManageBackpackTokenFrame", function() UpdateMoney() end) end
 
 SLASH_HAVERSACK1 = "/haversack"
 SLASH_HAVERSACK2 = "/hsack"

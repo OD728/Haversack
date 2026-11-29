@@ -1,5 +1,11 @@
 # Haversack changelog
 
+## 1.0.6
+
+- Currencies you tick "Show on Backpack" in the Currency tab now show in the footer,
+  next to your Soul Shards and gold. They update when the amount changes and when you
+  tick or untick them.
+
 ## 1.0.5
 
 - Choose the window size under ESC > Options > AddOns > Haversack: slots per row

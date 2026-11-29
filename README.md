@@ -16,7 +16,8 @@
   and a soft shadow.
 - Item level on weapons and armor, in the rarity color.
 - Gold at the bottom, and for warlocks your Soul Shard count. Shards stay out of the
-  grid so they don't fill the window.
+  grid so they don't fill the window. Currencies you tick "Show on Backpack" in the
+  Currency tab show there too.
 - All empty slots shown as one slot with the free count on it.
 - A search box and a button for the game's own bag sort.
 - Choose the width (slots per row) and the slot size in ESC > Options > AddOns > Haversack;
