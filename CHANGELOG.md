@@ -1,5 +1,12 @@
 # Haversack changelog
 
+## 1.0.7
+
+- Fixed a second, lighter frame showing around item icons after an item was added or
+  changed: the icon now stays cropped to the square slot.
+- The game's "new item" glow is hidden: it reached the slot edge and looked like an
+  extra border.
+
 ## 1.0.6
 
 - Currencies you tick "Show on Backpack" in the Currency tab now show in the footer,

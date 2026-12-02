@@ -489,6 +489,15 @@ local function StyleButton(b)
     if icon then
         Inset(icon, b, ICON_INSET)
         icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        -- the game resets the crop when the slot's item changes: crop again right away,
+        -- or the icon's own gray edge shows up as a second frame
+        local cropping = false
+        hooksecurefunc(icon, "SetTexCoord", function(self)
+            if cropping then return end
+            cropping = true
+            self:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+            cropping = false
+        end)
     end
     if b.Cooldown then Inset(b.Cooldown, b, ICON_INSET) end
 
@@ -497,7 +506,17 @@ local function StyleButton(b)
     if hl then hl:SetColorTexture(1, 1, 1, 0.15) Inset(hl, b, ICON_INSET) end
     local pushed = b.GetPushedTexture and b:GetPushedTexture()
     if pushed then pushed:SetColorTexture(0, 0, 0, 0.35) Inset(pushed, b, ICON_INSET) end
-    if b.NewItemTexture then Inset(b.NewItemTexture, b, 1) end
+    -- The game's "new item" glow reaches the slot edge and looks like a second, light
+    -- border on our square slots, so keep it (and its flash) hidden. Texture Hide/Show
+    -- isn't protected, so this is safe in combat.
+    for _, key in ipairs({ "NewItemTexture", "BattlepayItemTexture", "flash" }) do
+        local t = b[key]
+        if t and t.Hide then
+            t:Hide()
+            hooksecurefunc(t, "Show", t.Hide)
+            hooksecurefunc(t, "SetShown", function(self, shown) if shown then self:Hide() end end)
+        end
+    end
 
     s.level = b:CreateFontString(nil, "OVERLAY")
     s.level:SetFont(STANDARD_TEXT_FONT, 13, "OUTLINE")
@@ -550,6 +569,11 @@ end
 -- Our look on top of whatever Blizzard drew (only textures we own or plain hide/alpha)
 local function Decorate(b, bag, slot, info)
     local s = StyleButton(b)
+    local icon = b.icon or b.Icon
+    if icon then
+        Inset(icon, b, ICON_INSET)
+        icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    end
     if b.IconBorder then b.IconBorder:Hide() end
     if b.ItemSlotBackground then b.ItemSlotBackground:SetAlpha(0) end
     local normal = b.GetNormalTexture and b:GetNormalTexture()
