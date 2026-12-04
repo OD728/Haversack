@@ -1,5 +1,14 @@
 # Haversack changelog
 
+## 1.0.8
+
+- New optional category "Potions & Bandages": potions, elixirs, flasks, First Aid
+  bandages and Healthstones in one section, right after Food & Water. Off by default;
+  turn it on under ESC > Options > AddOns > Haversack.
+- Weapon oils and stones now go to the profession that makes them: Wizard and Mana Oils
+  to Enchanting, sharpening stones and weightstones to Blacksmithing, Shadow and Frost
+  Oil to Alchemy.
+
 ## 1.0.7
 
 - Fixed a second, lighter frame showing around item icons after an item was added or

@@ -18,6 +18,9 @@ local L = {
     COOKFISH = "Cooking & Fishing",
     OPT_COOKFISH = "Combine Cooking and Fishing items into one category",
     OPT_COOKFISH_TIP = "Ingredients, fish, recipes, fishing poles and lures get their own section instead of landing in Everything Else.",
+    POTIONS = "Potions & Bandages",
+    OPT_POTIONS = "Put potions, elixirs, healthstones and bandages into one category",
+    OPT_POTIONS_TIP = "Healing and mana potions, elixirs, flasks, healthstones and First Aid bandages get their own section instead of landing in Everything Else.",
     OPT_SIZE = "Window size",
     OPT_COLUMNS = "Width: slots per row",
     OPT_SLOTSIZE = "Slot size",
@@ -36,6 +39,9 @@ if GetLocale() == "deDE" then
     L.COOKFISH = "Kochen & Angeln"
     L.OPT_COOKFISH = "Kochen und Angeln in einer Kategorie zusammenfassen"
     L.OPT_COOKFISH_TIP = "Zutaten, Fisch, Rezepte, Angeln und Köder bekommen einen eigenen Abschnitt statt unter Alles andere zu landen."
+    L.POTIONS = "Tränke & Verbände"
+    L.OPT_POTIONS = "Tränke, Elixiere, Gesundheitssteine und Verbände in einer Kategorie zusammenfassen"
+    L.OPT_POTIONS_TIP = "Heil- und Manatränke, Elixiere, Fläschchen, Gesundheitssteine und Verbände aus der Ersten Hilfe bekommen einen eigenen Abschnitt statt unter Alles andere zu landen."
     L.OPT_SIZE = "Fenstergröße"
     L.OPT_COLUMNS = "Breite: Plätze pro Reihe"
     L.OPT_SLOTSIZE = "Platzgröße"
@@ -91,6 +97,8 @@ local PROFESSIONS = {
         10938, 10939, 10998, 11082, 11134, 11135, 11174, 11175, 16202, 16203, -- essences
         10978, 11084, 11138, 11139, 11177, 11178, 14343, 14344, 20725,        -- shards, Nexus Crystal
         6217, 6218, 6338, 6339, 11128, 11130, 11144, 11145, 16206, 16207,     -- rods
+        20744, 20746, 20750, 20749,                                           -- wizard oils
+        20745, 20747, 20748,                                                  -- mana oils
       }, VIALS) },
     { key = "TAILOR", en = "Tailoring", de = "Schneiderei", skillLine = 197,
       spells = { 3908, 3909, 3910, 12180 }, trade = { TG_CLOTH }, recipe = RC_TAILOR,
@@ -104,10 +112,14 @@ local PROFESSIONS = {
       items = Join({
         7067, 7068, 7069, 7070,               -- elemental earth/fire/air/water
         7076, 7078, 7080, 7082, 12803, 12808, -- essences
+        3824, 3829,                           -- Shadow Oil, Frost Oil
       }, HERBS, VIALS) },
     { key = "BS", en = "Blacksmithing", de = "Schmiedekunst", skillLine = 164,
       spells = { 2018, 3100, 3538, 9785 }, trade = { TG_METAL }, recipe = RC_BLACKSMITH,
-      items = Join({ 2880, 3466, 5956 }, BARS, STONES) }, -- flux, hammer
+      items = Join({ 2880, 3466, 5956,                    -- flux, hammer
+        2862, 2863, 2871, 7964, 12404, 18262,             -- sharpening stones
+        3239, 3240, 3241, 7965, 12643,                    -- weightstones
+      }, BARS, STONES) },
     { key = "ENGI", en = "Engineering", de = "Ingenieurskunst", skillLine = 202,
       spells = { 4036, 4037, 4038, 12656 }, trade = { TG_PARTS, TG_EXPLOSIVES, TG_DEVICES, TG_METAL }, recipe = RC_ENGI,
       items = Join({
@@ -205,12 +217,25 @@ local COOKFISH_ITEMS = Set({
     2678, 2692, 3713,                                    -- Mild / Hot / Soothing Spices
 })
 
+-- Optional "Potions & Bandages" category (off by default, see the options page).
+-- Matched by consumable subclass (potion, elixir, flask, bandage) plus the healthstones.
+local SUB_POTION  = (Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Potion) or 1
+local SUB_ELIXIR  = (Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Elixir) or 2
+local SUB_FLASK   = (Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Flasksphials) or 3
+local SUB_BANDAGE = (Enum.ItemConsumableSubclass and Enum.ItemConsumableSubclass.Bandage) or 7
+local POTION_SUBS = Set({ SUB_POTION, SUB_ELIXIR, SUB_FLASK, SUB_BANDAGE })
+local POTION_ITEMS = Set({
+    5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009,  -- healthstones (Minor .. Greater,
+    5510, 19010, 19011, 9421, 19012, 19013,                      -- incl. improved ones) .. Major
+})
+
 local FOOD_SPELL  = SpellName(433, nil)  -- "Food", in the client language
 local DRINK_SPELL = SpellName(430, nil)  -- "Drink"
 
 local CATEGORIES = {
     { key = "QUEST", label = L.QUEST },
     { key = "FOOD",  label = L.FOOD },
+    { key = "POTIONS", label = L.POTIONS },
 }
 for _, p in ipairs(PROFESSIONS) do CATEGORIES[#CATEGORIES + 1] = { key = p.key, label = p.label } end
 CATEGORIES[#CATEGORIES + 1] = { key = "COOKFISH", label = L.COOKFISH }
@@ -242,6 +267,11 @@ local function Categorize(itemID, bag, slot)
             or (classID == CLASS_WEAPON and subClassID == WEAPON_FISHPOLE)
             or (classID == CLASS_RECIPE and (subClassID == RC_COOKING or subClassID == RC_FISHING))) then
         return "COOKFISH"
+    end
+
+    if HaversackDB and HaversackDB.potions
+        and (POTION_ITEMS[itemID] or (classID == CLASS_CONSUMABLE and POTION_SUBS[subClassID])) then
+        return "POTIONS"
     end
 
     if classID == CLASS_CONSUMABLE then
@@ -1071,9 +1101,24 @@ RegisterSettings = function()
     tip:SetJustifyH("LEFT")
     tip:SetText(L.OPT_COOKFISH_TIP)
 
+    local pcb = CreateFrame("CheckButton", nil, c, "UICheckButtonTemplate")
+    pcb:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", -30, -10)
+    pcb.text = pcb.text or pcb.Text
+    pcb.text:SetText(L.OPT_POTIONS)
+    pcb:SetChecked(HaversackDB.potions and true or false)
+    pcb:SetScript("OnClick", function(self)
+        HaversackDB.potions = self:GetChecked() and true or false
+        QueueLayout()
+    end)
+    local ptip = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    ptip:SetPoint("TOPLEFT", pcb, "BOTTOMLEFT", 30, -2)
+    ptip:SetWidth(520)
+    ptip:SetJustifyH("LEFT")
+    ptip:SetText(L.OPT_POTIONS_TIP)
+
     -- Window size
     local sizeHead = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    sizeHead:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", -28, -28)
+    sizeHead:SetPoint("TOPLEFT", ptip, "BOTTOMLEFT", -28, -28)
     sizeHead:SetText(L.OPT_SIZE)
     local cols = MakeSlider(c, L.OPT_COLUMNS, MIN_COLUMNS, MAX_COLUMNS,
         function() return COLUMNS end, function(v) SetDimension("columns", v) end)
@@ -1099,6 +1144,7 @@ RegisterSettings = function()
 
     c:SetScript("OnShow", function()
         cb:SetChecked(HaversackDB.combineCookFish and true or false)
+        pcb:SetChecked(HaversackDB.potions and true or false)
         cols:Refresh(); size:Refresh()
     end)
     pcall(function() Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(c, "Haversack")) end)
@@ -1124,6 +1170,7 @@ driver:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_LOGIN" then
         HaversackDB = HaversackDB or {}
         if HaversackDB.combineCookFish == nil then HaversackDB.combineCookFish = false end
+        if HaversackDB.potions == nil then HaversackDB.potions = false end
         ApplyDimensions()
         RegisterSettings()
         RestorePosition()

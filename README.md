@@ -2,7 +2,7 @@
 
 **WoW: Forever addon:** all your bags in one small window, sorted into a few categories.
 
-![Haversack window in game: quest items, food and water, enchanting, tailoring, cooking and fishing, and everything else sorted by rarity, in square slots with rarity frames; free slots, Soul Shards and gold at the bottom](art/screenshot.png)
+![Haversack window in game: quest items, food and water, potions and bandages, enchanting, tailoring, cooking and fishing, and everything else sorted by rarity, in square slots with rarity frames; free slots, currencies, Soul Shards and gold at the bottom](art/screenshot.png)
 
 - One window for all your bags, the soul bag included.
 - Only a few categories: **Quest Items**, **Food & Water**, one for **each main
@@ -11,6 +11,11 @@
   An optional **Cooking & Fishing** category (off by default) groups ingredients, fish,
   spices, recipe books, fishing poles and lures; turn it on in ESC > Options > AddOns >
   Haversack.
+  An optional **Potions & Bandages** category (off by default) groups potions, elixirs,
+  flasks, First Aid bandages and Healthstones right after Food & Water; turn it on in the
+  same place.
+  Weapon oils and sharpening and weight stones go to the profession that makes them
+  (Enchanting, Blacksmithing or Alchemy).
   Items are matched by item ID and item type, so it works in any client language.
 - Square slots with a thin frame in the item's rarity color (yellow for quest items)
   and a soft shadow.
@@ -25,7 +30,7 @@
 - A clean, dark window that fits the game's own UI.
 - English and German.
 
-![Haversack options page: Cooking and Fishing checkbox, and Window size sliders for slots per row and slot size](art/options.png)
+![Haversack options page: checkboxes for the Cooking and Fishing and the Potions and Bandages categories, and Window size sliders for slots per row and slot size](art/options.png)
 
 ## Install
 
