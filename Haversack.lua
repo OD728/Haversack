@@ -21,6 +21,10 @@ local L = {
     POTIONS = "Potions & Bandages",
     OPT_POTIONS = "Put potions, elixirs, healthstones and bandages into one category",
     OPT_POTIONS_TIP = "Healing and mana potions, elixirs, flasks, healthstones and First Aid bandages get their own section instead of landing in Everything Else.",
+    OPT_THEME = "Theme",
+    THEME_FOREVER = "Forever",
+    THEME_MODERN = "Modern",
+    OPT_THEME_TIP = "Forever: the game's own window frame. Modern: a flat dark window with a thin border, like Warlock Flyout.",
     OPT_SIZE = "Window size",
     OPT_COLUMNS = "Width: slots per row",
     OPT_SLOTSIZE = "Slot size",
@@ -42,6 +46,9 @@ if GetLocale() == "deDE" then
     L.POTIONS = "Tränke & Verbände"
     L.OPT_POTIONS = "Tränke, Elixiere, Gesundheitssteine und Verbände in einer Kategorie zusammenfassen"
     L.OPT_POTIONS_TIP = "Heil- und Manatränke, Elixiere, Fläschchen, Gesundheitssteine und Verbände aus der Ersten Hilfe bekommen einen eigenen Abschnitt statt unter Alles andere zu landen."
+    L.OPT_THEME = "Design"
+    L.THEME_MODERN = "Modern"
+    L.OPT_THEME_TIP = "Forever: der Fensterrahmen des Spiels. Modern: ein flaches dunkles Fenster mit dünnem Rand, wie bei Warlock Flyout."
     L.OPT_SIZE = "Fenstergröße"
     L.OPT_COLUMNS = "Breite: Plätze pro Reihe"
     L.OPT_SLOTSIZE = "Platzgröße"
@@ -311,6 +318,7 @@ end
 local DEFAULT_COLUMNS, DEFAULT_SIZE = 10, 37
 local MIN_COLUMNS, MAX_COLUMNS, MIN_SIZE, MAX_SIZE = 6, 20, 28, 48
 local COLUMNS, SIZE, GAP = DEFAULT_COLUMNS, DEFAULT_SIZE, 4
+local MODERN_LINE = { 0.22, 0.22, 0.24 }   -- Modern theme: dark gray header and footer lines
 local BORDER_SIZE = 1.5        -- rarity frame thickness in pixels
 local QUALITY_MIN = (Enum.ItemQuality and Enum.ItemQuality.Uncommon) or 2
 local PAD_X, TOP, HEADER_H, FOOTER_H = 12, 62, 20, 30
@@ -647,8 +655,12 @@ local function GetHeader(key, label)
         h.line:SetPoint("RIGHT", h, "RIGHT", 0, 0)
         headers[key] = h
     end
-    local r, g, b = ThemeColor()
-    h.line:SetColorTexture(r + 0.25, g + 0.25, b + 0.25, 0.8)
+    if HaversackDB and HaversackDB.theme == "modern" then
+        h.line:SetColorTexture(MODERN_LINE[1], MODERN_LINE[2], MODERN_LINE[3], 1)
+    else
+        local r, g, b = ThemeColor()
+        h.line:SetColorTexture(r + 0.25, g + 0.25, b + 0.25, 0.8)
+    end
     return h
 end
 
@@ -774,7 +786,10 @@ local function ApplyDimensions()
     SIZE = Clamp(db.slotSize, MIN_SIZE, MAX_SIZE, DEFAULT_SIZE)
     CONTENT_W = COLUMNS * SIZE + (COLUMNS - 1) * GAP
     f:SetWidth(CONTENT_W + PAD_X * 2)
-    search:SetWidth(CONTENT_W - 52 - (hasSort and 30 or 0))
+    local modern = db.theme == "modern"
+    search:ClearAllPoints()
+    search:SetPoint("TOPLEFT", f, "TOPLEFT", PAD_X + (modern and 6 or 50), -32) -- Forever: clear of the portrait
+    search:SetWidth(CONTENT_W - (modern and 8 or 52) - (hasSort and 30 or 0))
 end
 
 local function Layout()
@@ -943,12 +958,107 @@ end
 ---------------------------------------------------------------------------
 -- Skin (re-applied on every show so mUI theme changes are picked up)
 ---------------------------------------------------------------------------
+-- Modern theme: a flat dark panel with a 1px edge, the same look as Warlock Flyout's
+-- settings window (fill 0.05/0.05/0.06, edge 0.30/0.30/0.33, lavender title).
+local MODERN_FILL, MODERN_EDGE, MODERN_TITLE = { 0.05, 0.05, 0.06 }, { 0.30, 0.30, 0.33 }, { 0.80, 0.64, 1.00 }
+local modernParts
+local CORNER = 3   -- Modern theme: corner radius in pixels (a small stepped curve)
+local function ModernParts()
+    if modernParts then return modernParts end
+    modernParts = {}
+    local function add(t) modernParts[#modernParts + 1] = t return t end
+    local function edge()
+        local t = add(f:CreateTexture(nil, "BORDER"))
+        t:SetColorTexture(MODERN_EDGE[1], MODERN_EDGE[2], MODERN_EDGE[3], 1)
+        return t
+    end
+    -- soft drop shadow around the window, so it lifts off the world
+    -- (each ring is a "+" of two rects with notched corners, so the rounded corners stay
+    -- round; it reaches one pixel further down than up)
+    for i, alpha in ipairs({ 0.24, 0.14, 0.08, 0.04 }) do
+        for _, wide in ipairs({ true, false }) do
+            local sh = add(f:CreateTexture(nil, "BACKGROUND", nil, -8))
+            sh:SetColorTexture(0, 0, 0, alpha)
+            local nx, ny = wide and 0 or CORNER, wide and CORNER or 0
+            sh:SetPoint("TOPLEFT", -i + nx, i - 1 - ny)
+            sh:SetPoint("BOTTOMRIGHT", i - nx, -i - 1 + ny)
+        end
+    end
+    -- fill, 1px inside the edge, so the corners outside the curve stay see-through.
+    -- A slight top-to-bottom gradient keeps it from looking flat.
+    local bg = add(f:CreateTexture(nil, "BACKGROUND", nil, -7))
+    bg:SetPoint("TOPLEFT", 1, -1)
+    bg:SetPoint("BOTTOMRIGHT", -1, 1)
+    bg:SetColorTexture(1, 1, 1, 1)
+    local top, bot = { 0.10, 0.10, 0.11, 0.96 }, { 0.035, 0.035, 0.04, 0.96 }
+    local ok = CreateColor and pcall(bg.SetGradient, bg, "VERTICAL", CreateColor(unpack(bot)), CreateColor(unpack(top)))
+    if not ok and bg.SetGradientAlpha then
+        ok = pcall(bg.SetGradientAlpha, bg, "VERTICAL", bot[1], bot[2], bot[3], bot[4], top[1], top[2], top[3], top[4])
+    end
+    if not ok then bg:SetColorTexture(MODERN_FILL[1], MODERN_FILL[2], MODERN_FILL[3], 0.95) end
+    -- faint highlight just inside the top edge, like light catching a bevel
+    local shine = add(f:CreateTexture(nil, "BORDER", nil, -1))
+    shine:SetHeight(1)
+    shine:SetPoint("TOPLEFT", CORNER, -1)
+    shine:SetPoint("TOPRIGHT", -CORNER, -1)
+    shine:SetColorTexture(1, 1, 1, 0.07)
+    -- straight edges, stopping short of the corners
+    local top = edge(); top:SetHeight(1)
+    top:SetPoint("TOPLEFT", CORNER, 0); top:SetPoint("TOPRIGHT", -CORNER, 0)
+    local bottom = edge(); bottom:SetHeight(1)
+    bottom:SetPoint("BOTTOMLEFT", CORNER, 0); bottom:SetPoint("BOTTOMRIGHT", -CORNER, 0)
+    local left = edge(); left:SetWidth(1)
+    left:SetPoint("TOPLEFT", 0, -CORNER); left:SetPoint("BOTTOMLEFT", 0, CORNER)
+    local right = edge(); right:SetWidth(1)
+    right:SetPoint("TOPRIGHT", 0, -CORNER); right:SetPoint("BOTTOMRIGHT", 0, CORNER)
+    -- the curve: three pixels per corner, at (1,1), (2,1) and (1,2) from the corner
+    for _, c in ipairs({ { "TOPLEFT", 1, -1 }, { "TOPRIGHT", -1, -1 }, { "BOTTOMLEFT", 1, 1 }, { "BOTTOMRIGHT", -1, 1 } }) do
+        local point, sx, sy = c[1], c[2], c[3]
+        for _, o in ipairs({ { 1, 1 }, { 2, 1 }, { 1, 2 } }) do
+            local px = edge(); px:SetSize(1, 1)
+            px:SetPoint(point, o[1] * sx, o[2] * sy)
+        end
+    end
+    return modernParts
+end
+
+local function TitleText()
+    return f.TitleText or (f.TitleContainer and f.TitleContainer.TitleText)
+end
+
+local function ApplyTheme()
+    local modern = HaversackDB and HaversackDB.theme == "modern"
+    -- Forever: Blizzard's frame art. Modern: hide it and show our flat panel.
+    for _, part in ipairs({ f.NineSlice, f.Bg, f.tbDarken, f.PortraitContainer, f.portrait, f.TopTileStreaks }) do
+        if part then part:SetShown(not modern) end
+    end
+    if modern or modernParts then
+        for _, t in ipairs(ModernParts()) do t:SetShown(modern) end
+    end
+    local title = TitleText()
+    if title then
+        if modern then
+            title:SetTextColor(MODERN_TITLE[1], MODERN_TITLE[2], MODERN_TITLE[3])
+        else
+            title:SetTextColor(NORMAL_FONT_COLOR:GetRGB())
+        end
+    end
+    ApplyDimensions()
+end
+
 local function ApplySkin()
-    SkinFrame(f.NineSlice)
-    if f.Bg then SkinFrame(f.Bg) end
+    local modern = HaversackDB and HaversackDB.theme == "modern"
+    if not modern then
+        SkinFrame(f.NineSlice)
+        if f.Bg then SkinFrame(f.Bg) end
+    end
     if search.Left then SkinFrame(search.Left); SkinFrame(search.Middle); SkinFrame(search.Right) end
-    local r, g, b = ThemeColor()
-    footer.border:SetColorTexture(r + 0.2, g + 0.2, b + 0.2, 0.9)
+    if modern then
+        footer.border:SetColorTexture(MODERN_LINE[1], MODERN_LINE[2], MODERN_LINE[3], 1)
+    else
+        local r, g, b = ThemeColor()
+        footer.border:SetColorTexture(r + 0.2, g + 0.2, b + 0.2, 0.9)
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -1116,9 +1226,44 @@ RegisterSettings = function()
     ptip:SetJustifyH("LEFT")
     ptip:SetText(L.OPT_POTIONS_TIP)
 
+    -- Theme: Forever (the game's frame) or Modern (flat, like Warlock Flyout)
+    local themeHead = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    themeHead:SetPoint("TOPLEFT", ptip, "BOTTOMLEFT", -28, -28)
+    themeHead:SetText(L.OPT_THEME)
+    local themeButtons = {}
+    local function RefreshTheme()
+        local cur = HaversackDB.theme == "modern" and "modern" or "forever"
+        for key, b in pairs(themeButtons) do b:SetChecked(key == cur) end
+    end
+    local prev
+    for _, key in ipairs({ "forever", "modern" }) do
+        local b = CreateFrame("CheckButton", nil, c, "UICheckButtonTemplate")
+        if prev then
+            b:SetPoint("LEFT", prev.text, "RIGHT", 24, 0)
+        else
+            b:SetPoint("TOPLEFT", themeHead, "BOTTOMLEFT", -2, -8)
+        end
+        b.text = b.text or b.Text
+        b.text:SetText(key == "modern" and L.THEME_MODERN or L.THEME_FOREVER)
+        b:SetScript("OnClick", function()
+            HaversackDB.theme = key
+            RefreshTheme()
+            ApplyTheme()
+            ApplySkin()
+            QueueLayout()
+        end)
+        themeButtons[key] = b
+        prev = b
+    end
+    local themeTip = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    themeTip:SetPoint("TOPLEFT", themeButtons.forever, "BOTTOMLEFT", 30, -2)
+    themeTip:SetWidth(520)
+    themeTip:SetJustifyH("LEFT")
+    themeTip:SetText(L.OPT_THEME_TIP)
+
     -- Window size
     local sizeHead = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    sizeHead:SetPoint("TOPLEFT", ptip, "BOTTOMLEFT", -28, -28)
+    sizeHead:SetPoint("TOPLEFT", themeTip, "BOTTOMLEFT", -28, -28)
     sizeHead:SetText(L.OPT_SIZE)
     local cols = MakeSlider(c, L.OPT_COLUMNS, MIN_COLUMNS, MAX_COLUMNS,
         function() return COLUMNS end, function(v) SetDimension("columns", v) end)
@@ -1145,6 +1290,7 @@ RegisterSettings = function()
     c:SetScript("OnShow", function()
         cb:SetChecked(HaversackDB.combineCookFish and true or false)
         pcb:SetChecked(HaversackDB.potions and true or false)
+        RefreshTheme()
         cols:Refresh(); size:Refresh()
     end)
     pcall(function() Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(c, "Haversack")) end)
@@ -1171,7 +1317,8 @@ driver:SetScript("OnEvent", function(_, event, arg1)
         HaversackDB = HaversackDB or {}
         if HaversackDB.combineCookFish == nil then HaversackDB.combineCookFish = false end
         if HaversackDB.potions == nil then HaversackDB.potions = false end
-        ApplyDimensions()
+        if HaversackDB.theme ~= "modern" then HaversackDB.theme = "forever" end
+        ApplyTheme()   -- also applies the window size
         RegisterSettings()
         RestorePosition()
         RefreshProfessions()

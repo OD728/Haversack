@@ -4,6 +4,8 @@
 
 ![Haversack window in game: quest items, food and water, potions and bandages, enchanting, tailoring, cooking and fishing, and everything else sorted by rarity, in square slots with rarity frames; free slots, currencies, Soul Shards and gold at the bottom](art/screenshot.png)
 
+![Haversack in the Modern theme: dark window with a thin gray border and rounded corners](art/screenshot-modern.png)
+
 - One window for all your bags, the soul bag included.
 - Only a few categories: **Quest Items**, **Food & Water**, one for **each main
   profession you have learned** (Alchemy, Blacksmithing, Enchanting, Engineering,
@@ -27,6 +29,8 @@
 - A search box and a button for the game's own bag sort.
 - Choose the width (slots per row) and the slot size in ESC > Options > AddOns > Haversack;
   the height follows your bags.
+- Choose a theme in ESC > Options > AddOns > Haversack: **Forever** (default), the game's
+  own window frame, or **Modern**, a dark window with a thin gray border and rounded corners.
 - A clean, dark window that fits the game's own UI.
 - English and German.
 

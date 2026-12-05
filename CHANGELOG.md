@@ -1,5 +1,12 @@
 # Haversack changelog
 
+## 1.0.9
+
+- New Theme choice under ESC > Options > AddOns > Haversack:
+  - Forever (default): the game's own window frame, as before.
+  - Modern: a dark window with a thin gray border, slightly rounded corners, a soft
+    shadow and a subtle gradient, with dark gray category lines.
+
 ## 1.0.8
 
 - New optional category "Potions & Bandages": potions, elixirs, flasks, First Aid
