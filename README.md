@@ -36,7 +36,7 @@
 - A clean, dark window that fits the game's own UI.
 - English and German.
 
-![Haversack options page: checkboxes for the Cooking and Fishing and the Potions and Bandages categories, and Window size sliders for slots per row and slot size](art/options.png)
+![Haversack options page: checkboxes for the Cooking and Fishing and the Potions and Bandages categories and the Hearthstone frame, the Forever or Modern theme, and Window size sliders for slots per row and slot size](art/options.png)
 
 ## Install
 
