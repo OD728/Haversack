@@ -21,6 +21,8 @@ local L = {
     POTIONS = "Potions & Bandages",
     OPT_POTIONS = "Put potions, elixirs, healthstones and bandages into one category",
     OPT_POTIONS_TIP = "Healing and mana potions, elixirs, flasks, healthstones and First Aid bandages get their own section instead of landing in Everything Else.",
+    OPT_HEARTH = "Legendary frame around the Hearthstone",
+    OPT_HEARTH_TIP = "The Hearthstone is always the first slot of Everything Else. With this on it also gets an orange frame, so it's easy to spot.",
     OPT_THEME = "Theme",
     THEME_FOREVER = "Forever",
     THEME_MODERN = "Modern",
@@ -46,6 +48,8 @@ if GetLocale() == "deDE" then
     L.POTIONS = "Tränke & Verbände"
     L.OPT_POTIONS = "Tränke, Elixiere, Gesundheitssteine und Verbände in einer Kategorie zusammenfassen"
     L.OPT_POTIONS_TIP = "Heil- und Manatränke, Elixiere, Fläschchen, Gesundheitssteine und Verbände aus der Ersten Hilfe bekommen einen eigenen Abschnitt statt unter Alles andere zu landen."
+    L.OPT_HEARTH = "Legendärer Rahmen um den Ruhestein"
+    L.OPT_HEARTH_TIP = "Der Ruhestein ist immer der erste Platz unter Alles andere. Mit dieser Option bekommt er zusätzlich einen orangen Rahmen, damit man ihn sofort findet."
     L.OPT_THEME = "Design"
     L.THEME_MODERN = "Modern"
     L.OPT_THEME_TIP = "Forever: der Fensterrahmen des Spiels. Modern: ein flaches dunkles Fenster mit dünnem Rand, wie bei Warlock Flyout."
@@ -73,6 +77,7 @@ end
 
 local RegisterSettings   -- defined near the events
 local SOUL_SHARD = 6265   -- shown as a counter in the footer, not in the grid
+local HEARTHSTONE = 6948  -- always the first slot of Everything Else, with a legendary frame
 
 -- Shared material lists
 local HERBS = { 765, 785, 2447, 2449, 2450, 2452, 2453, 3355, 3356, 3357, 3358, 3369, 3818, 3819,
@@ -627,7 +632,9 @@ local function Decorate(b, bag, slot, info)
         end
     end
 
-    if q and (q.questID or q.isQuestItem) then
+    if info and info.itemID == HEARTHSTONE and HaversackDB and HaversackDB.hearthFrame then
+        SetFrameColor(s, C_Item.GetItemQualityColor(Enum.ItemQuality and Enum.ItemQuality.Legendary or 5))
+    elseif q and (q.questID or q.isQuestItem) then
         SetFrameColor(s, 1, 0.8, 0)
     elseif info and info.quality and info.quality >= QUALITY_MIN then
         SetFrameColor(s, C_Item.GetItemQualityColor(info.quality))
@@ -858,11 +865,25 @@ local function Layout()
     for _, h in pairs(headers) do h:Hide() end
     if freeEntry then tinsert(groups.OTHER, freeEntry) end
 
+    -- The Hearthstone always takes the first slot of its own group (Everything Else):
+    -- take it out before sorting and put it back in front afterwards.
+    local hearth, hearthKey
+    for _, c in ipairs(CATEGORIES) do
+        local items = groups[c.key]
+        for i = #items, 1, -1 do
+            if items[i].itemID == HEARTHSTONE then
+                hearth, hearthKey = tremove(items, i), c.key
+                break
+            end
+        end
+        if hearth then break end
+    end
+
     local combat = InCombatLockdown()
     local y = -TOP
     for _, c in ipairs(CATEGORIES) do
         local items = groups[c.key]
-        if #items > 0 then
+        if #items > 0 or (hearth and c.key == hearthKey) then
             local h = GetHeader(c.key, c.label)
             h:ClearAllPoints()
             h:SetWidth(CONTENT_W)
@@ -871,9 +892,10 @@ local function Layout()
             y = y - HEADER_H
 
             local free
-            if items[#items].isFree then free = tremove(items) end
+            if items[#items] and items[#items].isFree then free = tremove(items) end
             table.sort(items, c.key == "OTHER" and SortByRarity or SortItems)
             if free then tinsert(items, free) end
+            if hearth and c.key == hearthKey then tinsert(items, 1, hearth) end
 
             for i, it in ipairs(items) do
                 local b = it.button
@@ -1226,9 +1248,24 @@ RegisterSettings = function()
     ptip:SetJustifyH("LEFT")
     ptip:SetText(L.OPT_POTIONS_TIP)
 
+    local hcb = CreateFrame("CheckButton", nil, c, "UICheckButtonTemplate")
+    hcb:SetPoint("TOPLEFT", ptip, "BOTTOMLEFT", -30, -10)
+    hcb.text = hcb.text or hcb.Text
+    hcb.text:SetText(L.OPT_HEARTH)
+    hcb:SetChecked(HaversackDB.hearthFrame and true or false)
+    hcb:SetScript("OnClick", function(self)
+        HaversackDB.hearthFrame = self:GetChecked() and true or false
+        QueueLayout()
+    end)
+    local htip = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    htip:SetPoint("TOPLEFT", hcb, "BOTTOMLEFT", 30, -2)
+    htip:SetWidth(520)
+    htip:SetJustifyH("LEFT")
+    htip:SetText(L.OPT_HEARTH_TIP)
+
     -- Theme: Forever (the game's frame) or Modern (flat, like Warlock Flyout)
     local themeHead = c:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    themeHead:SetPoint("TOPLEFT", ptip, "BOTTOMLEFT", -28, -28)
+    themeHead:SetPoint("TOPLEFT", htip, "BOTTOMLEFT", -28, -28)
     themeHead:SetText(L.OPT_THEME)
     local themeButtons = {}
     local function RefreshTheme()
@@ -1290,6 +1327,7 @@ RegisterSettings = function()
     c:SetScript("OnShow", function()
         cb:SetChecked(HaversackDB.combineCookFish and true or false)
         pcb:SetChecked(HaversackDB.potions and true or false)
+        hcb:SetChecked(HaversackDB.hearthFrame and true or false)
         RefreshTheme()
         cols:Refresh(); size:Refresh()
     end)
@@ -1317,6 +1355,7 @@ driver:SetScript("OnEvent", function(_, event, arg1)
         HaversackDB = HaversackDB or {}
         if HaversackDB.combineCookFish == nil then HaversackDB.combineCookFish = false end
         if HaversackDB.potions == nil then HaversackDB.potions = false end
+        if HaversackDB.hearthFrame == nil then HaversackDB.hearthFrame = true end
         if HaversackDB.theme ~= "modern" then HaversackDB.theme = "forever" end
         ApplyTheme()   -- also applies the window size
         RegisterSettings()

@@ -22,6 +22,8 @@
 - Square slots with a thin frame in the item's rarity color (yellow for quest items)
   and a soft shadow.
 - Item level on weapons and armor, in the rarity color.
+- Your Hearthstone is always the first slot of Everything Else, with an optional orange
+  legendary frame (on by default; ESC > Options > AddOns > Haversack).
 - Gold at the bottom, and for warlocks your Soul Shard count. Shards stay out of the
   grid so they don't fill the window. Currencies you tick "Show on Backpack" in the
   Currency tab show there too.

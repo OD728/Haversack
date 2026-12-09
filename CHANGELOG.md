@@ -1,5 +1,11 @@
 # Haversack changelog
 
+## 1.0.10
+
+- The Hearthstone is always the first slot of Everything Else, so it's easy to find.
+- New option "Legendary frame around the Hearthstone" under ESC > Options > AddOns >
+  Haversack (on by default): gives it an orange frame.
+
 ## 1.0.9
 
 - New Theme choice under ESC > Options > AddOns > Haversack:
