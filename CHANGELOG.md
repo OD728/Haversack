@@ -1,5 +1,11 @@
 # Haversack changelog
 
+## 1.0.11
+
+- Potions & Bandages now holds everything First Aid: anti-venoms, poultices,
+  tourniquets, the First Aid Kit, Toxin Study, Plague Doctor's Laboratory, venom sacs
+  and First Aid recipe books, along with bandages and healing potions.
+
 ## 1.0.10
 
 - The Hearthstone is always the first slot of Everything Else, so it's easy to find.

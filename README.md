@@ -14,7 +14,8 @@
   spices, recipe books, fishing poles and lures; turn it on in ESC > Options > AddOns >
   Haversack.
   An optional **Potions & Bandages** category (off by default) groups potions, elixirs,
-  flasks, First Aid bandages and Healthstones right after Food & Water; turn it on in the
+  flasks, Healthstones and everything First Aid (bandages, anti-venoms, poultices,
+  tourniquets, First Aid books) right after Food & Water; turn it on in the
   same place.
   Weapon oils and sharpening and weight stones go to the profession that makes them
   (Enchanting, Blacksmithing or Alchemy).

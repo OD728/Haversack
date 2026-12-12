@@ -20,7 +20,7 @@ local L = {
     OPT_COOKFISH_TIP = "Ingredients, fish, recipes, fishing poles and lures get their own section instead of landing in Everything Else.",
     POTIONS = "Potions & Bandages",
     OPT_POTIONS = "Put potions, elixirs, healthstones and bandages into one category",
-    OPT_POTIONS_TIP = "Healing and mana potions, elixirs, flasks, healthstones and First Aid bandages get their own section instead of landing in Everything Else.",
+    OPT_POTIONS_TIP = "Healing and mana potions, elixirs, flasks, healthstones and First Aid items (bandages, anti-venoms, poultices, tourniquets, First Aid books) get their own section instead of landing in Everything Else.",
     OPT_HEARTH = "Legendary frame around the Hearthstone",
     OPT_HEARTH_TIP = "The Hearthstone is always the first slot of Everything Else. With this on it also gets an orange frame, so it's easy to spot.",
     OPT_THEME = "Theme",
@@ -47,7 +47,7 @@ if GetLocale() == "deDE" then
     L.OPT_COOKFISH_TIP = "Zutaten, Fisch, Rezepte, Angeln und Köder bekommen einen eigenen Abschnitt statt unter Alles andere zu landen."
     L.POTIONS = "Tränke & Verbände"
     L.OPT_POTIONS = "Tränke, Elixiere, Gesundheitssteine und Verbände in einer Kategorie zusammenfassen"
-    L.OPT_POTIONS_TIP = "Heil- und Manatränke, Elixiere, Fläschchen, Gesundheitssteine und Verbände aus der Ersten Hilfe bekommen einen eigenen Abschnitt statt unter Alles andere zu landen."
+    L.OPT_POTIONS_TIP = "Heil- und Manatränke, Elixiere, Fläschchen, Gesundheitssteine und alles aus der Ersten Hilfe (Verbände, Gegengifte, Umschläge, Aderpressen, Bücher) bekommen einen eigenen Abschnitt statt unter Alles andere zu landen."
     L.OPT_HEARTH = "Legendärer Rahmen um den Ruhestein"
     L.OPT_HEARTH_TIP = "Der Ruhestein ist immer der erste Platz unter Alles andere. Mit dieser Option bekommt er zusätzlich einen orangen Rahmen, damit man ihn sofort findet."
     L.OPT_THEME = "Design"
@@ -240,6 +240,17 @@ local POTION_ITEMS = Set({
     5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009,  -- healthstones (Minor .. Greater,
     5510, 19010, 19011, 9421, 19012, 19013,                      -- incl. improved ones) .. Major
 })
+-- Everything else First Aid makes or uses only for First Aid (checked from Wowhead's
+-- Forever First Aid page): anti-venoms, poultices, tourniquets, the First Aid kits and
+-- studies, and the venom sacs. Matched before the profession categories.
+local FIRSTAID_ITEMS = Set({
+    6452, 6453, 19440, 255715,                   -- Anti-Venom, Strong, Powerful, Potent
+    255716, 255717, 255718, 255719,              -- Simple / Clever / Superior / Powerful Poultice
+    255720, 255721, 255722,                      -- Woolen / Leather / Surgical Tourniquet
+    279968, 279940, 279951,                      -- First Aid Kit, Toxin Study, Plague Doctor's Laboratory
+    1475, 1288, 19441, 255645,                   -- Small / Large / Huge / Swollen Venom Sac
+})
+local RC_FIRSTAID = (Enum.ItemRecipeSubclass and Enum.ItemRecipeSubclass.FirstAid) or 7
 
 local FOOD_SPELL  = SpellName(433, nil)  -- "Food", in the client language
 local DRINK_SPELL = SpellName(430, nil)  -- "Drink"
@@ -269,6 +280,11 @@ local function Categorize(itemID, bag, slot)
     if classID == CLASS_QUEST then return "QUEST" end
     local q = C_Container.GetContainerItemQuestInfo and C_Container.GetContainerItemQuestInfo(bag, slot)
     if q and (q.isQuestItem or q.questID) then return "QUEST" end
+
+    if HaversackDB and HaversackDB.potions
+        and (FIRSTAID_ITEMS[itemID] or (classID == CLASS_RECIPE and subClassID == RC_FIRSTAID)) then
+        return "POTIONS"
+    end
 
     local prof = ProfessionFor(itemID, classID, subClassID)
     if prof then return prof end
