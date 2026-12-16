@@ -1,5 +1,9 @@
 # Haversack changelog
 
+## 1.0.13
+
+- Modern theme: the window title "Haversack" is now centered.
+
 ## 1.0.12
 
 - Soul Shards that don't fit in your soul bag and sit in a normal bag now show in the

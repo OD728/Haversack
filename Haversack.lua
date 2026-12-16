@@ -1075,6 +1075,23 @@ local function ApplyTheme()
     if modern or modernParts then
         for _, t in ipairs(ModernParts()) do t:SetShown(modern) end
     end
+    -- The title bar starts right of the portrait, so with the portrait hidden the title
+    -- sits off-center: in Modern, stretch the title bar over the whole width.
+    local tc = f.TitleContainer
+    if tc then
+        if not tc.haversackPoints then
+            tc.haversackPoints = {}
+            for i = 1, tc:GetNumPoints() do tc.haversackPoints[i] = { tc:GetPoint(i) } end
+        end
+        tc:ClearAllPoints()
+        if modern then
+            local _, _, _, _, y = unpack(tc.haversackPoints[1] or {})
+            tc:SetPoint("TOPLEFT", f, "TOPLEFT", 0, y or -1)
+            tc:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, y or -1)
+        else
+            for _, pt in ipairs(tc.haversackPoints) do tc:SetPoint(unpack(pt)) end
+        end
+    end
     local title = TitleText()
     if title then
         if modern then
