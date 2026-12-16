@@ -858,8 +858,10 @@ local function Layout()
                     if normalBag then totalSlots = totalSlots + 1 end
                     local info = C_Container.GetContainerItemInfo(bag, slot)
                     if info and info.itemID then
-                        -- Soul Shards are left out of the grid: the footer counter shows them
-                        if info.itemID ~= SOUL_SHARD or partial then
+                        -- Soul Shards in the soul bag are left out of the grid (the footer
+                        -- counter shows them); shards in a normal bag take up a normal slot,
+                        -- so those stay visible
+                        if info.itemID ~= SOUL_SHARD or partial or normalBag then
                             local name, _, _, _, _, _, _, _, _, _, _, classID = C_Item.GetItemInfo(info.itemID)
                             if not classID then classID = select(6, C_Item.GetItemInfoInstant(info.itemID)) end
                             tinsert(groups[Categorize(info.itemID, bag, slot)], {

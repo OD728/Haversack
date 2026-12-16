@@ -1,5 +1,11 @@
 # Haversack changelog
 
+## 1.0.12
+
+- Soul Shards that don't fit in your soul bag and sit in a normal bag now show in the
+  grid (under Everything Else), since they take up a normal slot. Shards in the soul bag
+  are still only counted in the footer.
+
 ## 1.0.11
 
 - Potions & Bandages now holds everything First Aid: anti-venoms, poultices,
